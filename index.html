@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TXSounds — Radio Audio Export Utility</title>
+<meta name="description" content="Upload audio, trim it, adjust volume, and export a RadioMaster/EdgeTX-ready 32kHz 16-bit mono WAV file. Runs fully in your browser.">
+<link rel="icon" type="image/png" href="assets/icons/logo.png">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<div class="tx-wrap">
+
+  <header class="tx-header">
+    <div class="tx-brand">
+      <h1 class="tx-logo">TX<span class="tx-accent-text">Sounds</span></h1>
+      <span class="tx-tagline">Radio Audio Export Utility</span>
+    </div>
+    <div class="tx-spec-pill">
+      <span>Output</span><span class="tx-dot">·</span>
+      <b>32 kHz</b><span class="tx-dot">·</span>
+      <b>16-bit PCM</b><span class="tx-dot">·</span>
+      <b>Mono</b><span class="tx-dot">·</span>
+      <b>.wav</b>
+    </div>
+  </header>
+
+  <main>
+    <section aria-labelledby="upload-heading">
+      <h2 id="upload-heading" class="tx-eyebrow">01 — Upload</h2>
+
+      <div class="tx-dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload audio files">
+        <p class="tx-dropzone__title">Drop audio files here, or click to browse</p>
+        <p class="tx-dropzone__hint">.wav, .mp3, .m4a, .ogg, .flac and most other formats your browser can decode · multiple files allowed</p>
+        <input type="file" id="fileInput" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.flac,.webm" multiple>
+      </div>
+
+      <ul class="tx-queue" id="queueList">
+        <li class="tx-queue__empty">No files uploaded yet.</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="editor-heading" style="margin-top:32px">
+      <h2 id="editor-heading" class="tx-eyebrow">02 — Trim, Volume &amp; Export</h2>
+
+      <div class="tx-panel">
+        <div class="tx-panel__header">
+          <h3 class="tx-panel__title" id="activeFileName">No file selected</h3>
+          <span class="tx-queue-item__status" id="activeFileDuration"></span>
+        </div>
+
+        <div class="tx-panel__body" id="editorBody">
+          <p class="tx-panel__empty" id="editorEmptyState">Upload a file above, then select it from the list to start editing.</p>
+
+          <div id="editorContent" hidden>
+            <div class="tx-waveform-wrap">
+              <canvas class="tx-waveform" id="waveformCanvas" height="140"></canvas>
+            </div>
+            <div class="tx-time-readout">
+              <span>Start: <b id="readoutStart">0:00.000</b></span>
+              <span>Playhead: <b id="readoutPlayhead">0:00.000</b></span>
+              <span>End: <b id="readoutEnd">0:00.000</b></span>
+              <span>Selection: <b id="readoutSelection">0:00.000</b></span>
+            </div>
+
+            <div class="tx-transport">
+              <button class="tx-btn tx-btn--accent tx-transport__play" id="playPauseBtn" type="button" aria-label="Play selection">▶</button>
+              <button class="tx-btn tx-btn--ghost" id="resetTrimBtn" type="button">Reset Trim</button>
+              <label class="tx-toggle">
+                <input type="checkbox" id="previewExportedToggle">
+                <span>Preview as exported (32kHz · 16-bit · mono)</span>
+              </label>
+              <span class="tx-help" id="previewRenderStatus"></span>
+            </div>
+
+            <div class="tx-controls">
+              <div class="tx-field">
+                <label class="tx-field__label" for="trimStartInput">Trim Start (sec)</label>
+                <div class="tx-trim-inputs">
+                  <input class="tx-input" type="number" id="trimStartInput" step="0.01" min="0">
+                  <input class="tx-input" type="number" id="trimEndInput" step="0.01" min="0">
+                </div>
+                <span class="tx-help">Start (sec) / End (sec) — or drag the handles on the waveform above.</span>
+              </div>
+
+              <div class="tx-field">
+                <label class="tx-field__label" for="volumeSlider">
+                  Volume
+                  <span class="tx-field__value" id="volumeValue">0.0 dB</span>
+                </label>
+                <div style="display:flex; align-items:center; gap:10px">
+                  <input class="tx-slider" type="range" id="volumeSlider" min="-24" max="18" step="0.5" value="0">
+                  <button class="tx-btn tx-btn--ghost" id="normalizeBtn" type="button" style="padding:7px 12px; flex-shrink:0">Normalize</button>
+                </div>
+                <span class="tx-help" id="clipWarning">&nbsp;</span>
+              </div>
+            </div>
+
+            <div class="tx-controls">
+              <div class="tx-field">
+                <label class="tx-field__label" for="filenameInput">Output Filename</label>
+                <div style="display:flex; align-items:center; gap:8px">
+                  <input class="tx-input" type="text" id="filenameInput" maxlength="12" placeholder="eg. launch">
+                  <span style="color:var(--tx-muted)">.wav</span>
+                  <button class="tx-btn tx-btn--ghost" id="autoFixBtn" type="button" style="padding:9px 12px">Auto-fix</button>
+                </div>
+                <span class="tx-help" id="filenameHelp">Lowercase letters/numbers only, max 6 characters before .wav.</span>
+              </div>
+
+              <div class="tx-field">
+                <label class="tx-field__label">&nbsp;</label>
+                <div class="tx-actions" style="margin-top:0; width:100%">
+                  <button class="tx-btn tx-btn--accent" id="exportBtn" type="button" disabled>Export WAV</button>
+                </div>
+                <span class="tx-status-line" id="exportStatus"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tx-actions">
+        <span class="tx-help">Export All renders every valid item in the queue above and downloads them bundled in a single .zip.</span>
+        <div style="display:flex; align-items:center; gap:12px">
+          <span class="tx-status-line" id="exportAllStatus"></span>
+          <button class="tx-btn" id="exportAllBtn" type="button" disabled>Export All</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="tx-footer">
+      <p class="tx-footer__title">Radio file requirements</p>
+      <ul>
+        <li>Uncompressed <code>.wav</code>, signed 16-bit PCM (never a renamed MP3)</li>
+        <li>Sample rate 32,000 Hz mono — applied automatically on export</li>
+        <li>Filename: lowercase letters/numbers only, 6 characters or fewer before <code>.wav</code></li>
+      </ul>
+    </footer>
+  </main>
+
+</div>
+
+<script src="js/wav-encoder.js"></script>
+<script src="js/zip-writer.js"></script>
+<script src="js/filename.js"></script>
+<script src="js/waveform.js"></script>
+<script src="js/audio-engine.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

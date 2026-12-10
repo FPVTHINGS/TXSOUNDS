@@ -1,0 +1,20 @@
+Self-hosted web fonts bundled with TXSounds
+============================================
+
+IBM Plex Mono (Regular/Medium/SemiBold/Bold - latin subset)
+  Copyright 2017 IBM Corp.
+  Licensed under the SIL Open Font License, Version 1.1
+  https://openfontlicense.org/documents/OFL.txt
+  Source: https://fonts.google.com/specimen/IBM+Plex+Mono
+
+Chakra Petch (Medium/SemiBold/Bold - latin subset)
+  Copyright 2017 Cadson Demak
+  Licensed under the SIL Open Font License, Version 1.1
+  https://openfontlicense.org/documents/OFL.txt
+  Source: https://fonts.google.com/specimen/Chakra+Petch
+
+Both fonts are redistributed here, subject to the OFL, so TXSounds can run
+fully offline (opened directly from a local folder) without depending on
+Google Fonts at runtime. No modifications were made to the font files
+themselves beyond Google's standard latin-only subsetting performed at
+download time.
